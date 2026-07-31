@@ -29,6 +29,9 @@ test("bundles every client-side route into the static application", async () => 
   assert.match(bundle, /pastraQへようこそ/);
   assert.match(bundle, /入場前にかならずお読みください/);
   assert.match(bundle, /移動先URLが不正です/);
+  assert.match(bundle, /2100-01-11/);
+  assert.match(bundle, /Pacapaca\{ex-traP_also_means_extra_Pony!!!\}/);
+  assert.match(bundle, /ADMIN000/);
 });
 
 test("keeps URL validation and the hidden board behavior", async () => {

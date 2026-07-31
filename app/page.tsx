@@ -18,6 +18,8 @@ const VERIFIER_KEY = "koshiki-traq-verifier";
 const STATE_KEY = "koshiki-traq-state";
 const QUALITY_KEY = "koshiki-display-quality";
 const PAGE_SIZE = 50;
+const ADMIN_POST_DAY = "2100-01-11";
+const ADMIN_POST_FLAG = "Pacapaca{ex-traP_also_means_extra_Pony!!!}";
 
 function randomUrlSafe(length = 32) {
   const bytes = new Uint8Array(length);
@@ -728,6 +730,14 @@ export default function Home() {
                   </p>
                 </center>
                 <hr />
+                {selectedDate === ADMIN_POST_DAY && page === 0 && (
+                  <article>
+                    <b>0</b> 名前：<span className="name"><b>admin</b></span>{" "}
+                    <time dateTime="2100-01-11T00:00:00+09:00">00/01/11 00:00</time> ID:ADMIN000
+                    <blockquote>{ADMIN_POST_FLAG}</blockquote>
+                    <hr />
+                  </article>
+                )}
                 {messages.map((message, index) => {
                   const userName = users[message.userId]?.name ?? message.userId;
                   return (
