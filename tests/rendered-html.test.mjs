@@ -35,13 +35,17 @@ test("bundles every client-side route into the static application", async () => 
 });
 
 test("keeps URL validation and the hidden board behavior", async () => {
-  const [mainPage, outPage, hiddenPage, robots] = await Promise.all([
+  const [mainPage, outPage, hiddenPage, robots, envExample] = await Promise.all([
     readFile(new URL("app/page.tsx", projectRoot), "utf8"),
     readFile(new URL("app/out/page.tsx", projectRoot), "utf8"),
     readFile(new URL("app/bbs/ura/page.tsx", projectRoot), "utf8"),
     readFile(new URL("public/robots.txt", projectRoot), "utf8"),
+    readFile(new URL(".env.example", projectRoot), "utf8"),
   ]);
 
+  assert.match(mainPage, /import\.meta\.env\.VITE_TRAQ_CLIENT_ID/);
+  assert.doesNotMatch(mainPage, /koshiki-traq-client-id|koshiki-traq-api-base/);
+  assert.match(envExample, /VITE_TRAQ_CLIENT_ID=/);
   assert.match(outPage, /parsed\.protocol === "http:" \|\| parsed\.protocol === "https:"/);
   assert.doesNotMatch(mainPage, /裏pastraQ|zw3Lyc8KlwI/);
   assert.match(hiddenPage, /裏pastraQ/);

@@ -10,6 +10,8 @@ traQを、いにしえの掲示板として読む非公式クライアントで�
 
 ```bash
 npm install
+cp .env.example .env.local
+# .env.local の VITE_TRAQ_CLIENT_ID を設定
 npm run dev
 npm run build
 ```
@@ -25,11 +27,16 @@ NeoShowcaseでは以下を指定します。
 - 成果物パス: `dist`
 - SPA: 有効
 
+環境変数には以下を設定します。Viteの環境変数はビルド時に静的ファイルへ埋め込まれるため、設定後に再ビルドしてください。
+
+- `VITE_TRAQ_CLIENT_ID`: traQ OAuthクライアントID（必須）
+- `VITE_TRAQ_API_BASE`: traQ API URL（任意、既定値は`https://q.trap.jp/api/v3`）
+
 `/bbs/...`、`/welcome`、`/out`はすべてクライアント側で解決するため、ホスティング側のSPAフォールバックが必要です。
 
 ## OAuth
 
-traQ OAuthクライアントのリダイレクト先には、配信先オリジンのルート（例：`https://example.com/`）を登録してください。
+traQ OAuthクライアントのリダイレクト先には、配信先オリジンのルート（例：`https://example.com/`）を登録してください。PKCEを使用するため、クライアントシークレットは不要です。
 
 ## コマンド
 

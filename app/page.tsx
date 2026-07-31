@@ -11,9 +11,8 @@ type AuthToken = { access_token: string; refresh_token?: string; token_type: str
 type QualityMode = "16" | "256" | "mono";
 type SpecialPage = "missing" | null;
 
-const DEFAULT_API = "https://q.trap.jp/api/v3";
-const CLIENT_ID_KEY = "koshiki-traq-client-id";
-const API_BASE_KEY = "koshiki-traq-api-base";
+const API_BASE = (import.meta.env.VITE_TRAQ_API_BASE || "https://q.trap.jp/api/v3").replace(/\/$/, "");
+const CLIENT_ID = import.meta.env.VITE_TRAQ_CLIENT_ID?.trim() || "";
 const VERIFIER_KEY = "koshiki-traq-verifier";
 const STATE_KEY = "koshiki-traq-state";
 const QUALITY_KEY = "koshiki-display-quality";
@@ -163,8 +162,6 @@ function renderPlainLinks(content: string, returnTo: string) {
 }
 
 export default function Home() {
-  const [apiBase, setApiBase] = useState(DEFAULT_API);
-  const [clientId, setClientId] = useState("");
   const [token, setToken] = useState<AuthToken | null>(null);
   const [me, setMe] = useState<TraqUser | null>(null);
   const [channels, setChannels] = useState<TraqChannel[]>([]);
@@ -196,7 +193,7 @@ export default function Home() {
   const apiFetch = useCallback(async (path: string, init?: RequestInit, directToken?: AuthToken) => {
     const activeToken = directToken ?? token;
     if (!activeToken) throw new Error("先にOAuth認証してください");
-    const response = await fetch(apiBase.replace(/\/$/, "") + path, {
+    const response = await fetch(API_BASE + path, {
       ...init,
       headers: {
         Authorization: "Bearer " + activeToken.access_token,
@@ -207,7 +204,7 @@ export default function Home() {
     if (!response.ok) throw new Error("traQ API: " + response.status + " " + response.statusText);
     if (response.status === 204) return null;
     return response.json();
-  }, [apiBase, token]);
+  }, [token]);
 
   const loadAccount = useCallback(async (activeToken: AuthToken) => {
     setBusy(true);
@@ -226,17 +223,13 @@ export default function Home() {
     }
   }, [apiFetch]);
 
-  /* Browser storage is intentionally applied after hydration. */
+  /* Browser session and display preferences are applied after hydration. */
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    const savedBase = localStorage.getItem(API_BASE_KEY) || DEFAULT_API;
-    const savedClient = localStorage.getItem(CLIENT_ID_KEY) || "";
     const savedToken = sessionStorage.getItem(TRAQ_TOKEN_KEY);
     const savedQuality = localStorage.getItem(QUALITY_KEY);
     if (savedQuality === "16" || savedQuality === "256" || savedQuality === "mono") setQuality(savedQuality);
-    setApiBase(savedBase);
-    setClientId(savedClient);
 
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
@@ -251,15 +244,15 @@ export default function Home() {
     if (code) {
       const verifier = sessionStorage.getItem(VERIFIER_KEY);
       const expectedState = sessionStorage.getItem(STATE_KEY);
-      if (!verifier || !expectedState || expectedState !== returnedState || !savedClient) {
+      if (!verifier || !expectedState || expectedState !== returnedState || !CLIENT_ID) {
         history.replaceState({}, "", callbackUrl());
         return;
       }
       setBusy(true);
-      fetch(savedBase.replace(/\/$/, "") + "/oauth2/token", {
+      fetch(API_BASE + "/oauth2/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: callbackUrl(), client_id: savedClient, code_verifier: verifier }),
+        body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: callbackUrl(), client_id: CLIENT_ID, code_verifier: verifier }),
       })
         .then(async (response) => {
           if (!response.ok) throw new Error("トークンの取得に失敗しました (" + response.status + ")");
@@ -405,20 +398,20 @@ export default function Home() {
   }, [channels, childSearch, selectedId]);
 
   async function beginLogin() {
-    if (!clientId) return;
+    if (!CLIENT_ID) return;
     const verifier = randomUrlSafe(48);
     const state = randomUrlSafe(24);
     sessionStorage.setItem(VERIFIER_KEY, verifier);
     sessionStorage.setItem(STATE_KEY, state);
-    const authorize = new URL(apiBase.replace(/\/$/, "") + "/oauth2/authorize");
-    authorize.search = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: callbackUrl(), scope: "openid profile read write", state, code_challenge: await sha256UrlSafe(verifier), code_challenge_method: "S256" }).toString();
+    const authorize = new URL(API_BASE + "/oauth2/authorize");
+    authorize.search = new URLSearchParams({ response_type: "code", client_id: CLIENT_ID, redirect_uri: callbackUrl(), scope: "openid profile read write", state, code_challenge: await sha256UrlSafe(verifier), code_challenge_method: "S256" }).toString();
     window.location.assign(authorize.toString());
   }
 
   async function disconnect() {
     if (token) {
       try {
-        await fetch(apiBase.replace(/\/$/, "") + "/oauth2/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: token.access_token }) });
+        await fetch(API_BASE + "/oauth2/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: token.access_token }) });
       } catch { /* local sign-out still succeeds */ }
     }
     sessionStorage.removeItem(TRAQ_TOKEN_KEY);
