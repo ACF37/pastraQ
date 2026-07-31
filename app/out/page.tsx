@@ -1,11 +1,9 @@
-type OutPageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
+"use client";
 
-export default async function OutPage({ searchParams }: OutPageProps) {
-  const params = await searchParams;
-  const candidate = Array.isArray(params.to) ? params.to[0] : params.to;
-  const fromCandidate = Array.isArray(params.from) ? params.from[0] : params.from;
+export default function OutPage() {
+  const params = new URLSearchParams(window.location.search);
+  const candidate = params.get("to");
+  const fromCandidate = params.get("from");
   const returnTo = fromCandidate?.startsWith("/") && !fromCandidate.startsWith("//") ? fromCandidate : "/";
   let destination: URL | null = null;
 

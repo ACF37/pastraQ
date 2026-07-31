@@ -225,7 +225,6 @@ export default function Home() {
   }, [apiFetch]);
 
   /* Browser storage is intentionally applied after hydration. */
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
@@ -295,8 +294,6 @@ export default function Home() {
       setWelcomeOpen(true);
     }
   }, [loadAccount]);
-  /* eslint-enable react-hooks/set-state-in-effect */
-
   useEffect(() => {
     const syncFromPath = () => {
       if (!sessionStorage.getItem(TRAQ_TOKEN_KEY) && window.location.pathname !== "/welcome") {
@@ -357,7 +354,6 @@ export default function Home() {
 
     let cancelled = false;
     // Loading state follows this route-driven request lifecycle.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setBusy(true);
     const params = new URLSearchParams({
       limit: String(PAGE_SIZE + 1),
