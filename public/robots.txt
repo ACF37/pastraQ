@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /bbs/ura
+
+# ここには何もありません

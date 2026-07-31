@@ -7,24 +7,20 @@ export async function generateMetadata(): Promise<Metadata> {
   const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "localhost:3000";
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const base = new URL(protocol + "://" + host);
-  const socialImage = new URL("/og.png", base).toString();
-
   return {
     metadataBase: base,
-    title: "traQ 古式掲示板",
-    description: "OAuthでつながる、懐かしの掲示板。traQのチャンネルとメッセージを古の掲示板風に楽しむ非公式クライアントです。",
+    title: "pastraQ",
+    description: "20年前のtraQを、今 — チャンネルとメッセージを日別ログとして閲覧できます。",
     openGraph: {
-      title: "traQ 古式掲示板",
-      description: "OAuthでつながる、懐かしの掲示板。",
+      title: "pastraQ",
+      description: "20年前のtraQを、今",
       type: "website",
       locale: "ja_JP",
-      images: [{ url: socialImage, width: 1733, height: 907, alt: "traQ 古式掲示板の画面イメージ" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "traQ 古式掲示板",
-      description: "OAuthでつながる、懐かしの掲示板。",
-      images: [socialImage],
+      title: "pastraQ",
+      description: "20年前のtraQを、今",
     },
   };
 }
@@ -32,7 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ja">
-      <body>{children}</body>
+      <body>
+        <div hidden aria-hidden="true" dangerouslySetInnerHTML={{ __html: "<!-- ソースまで見るなんて暇なんですね -->" }} />
+        {children}
+      </body>
     </html>
   );
 }
