@@ -90,8 +90,6 @@ export default function Home() {
   const initialized = useRef(false);
 
   const authenticated = Boolean(token?.access_token);
-  const demoMode = !authenticated;
-
   const apiFetch = useCallback(async (path: string, init?: RequestInit, directToken?: AuthToken) => {
     const activeToken = directToken ?? token;
     if (!activeToken) throw new Error("先にOAuth認証してください");
@@ -283,128 +281,130 @@ export default function Home() {
 
   return (
     <main>
-      <div className="top-line" />
-      <header className="site-header">
-        <div>
-          <p className="eyebrow">traQ OAuth Client / since 2000-ish</p>
-          <h1><span>traQ</span> 古式掲示板</h1>
-          <p className="tagline">OAuthでつながる、懐かしの掲示板。</p>
-        </div>
-        <div className="account-box">
-          <span className={authenticated ? "lamp online" : "lamp"} aria-hidden="true" />
-          {authenticated ? <><b>{me?.displayName || me?.name || "接続中"}</b><small>@{me?.name}</small></> : <><b>見本モード</b><small>まだ接続していません</small></>}
-        </div>
+      <header>
+        <small>traQ OAuth Client / SINCE 2000-ish</small>
+        <h1>traQ 古式掲示板</h1>
+        <p>OAuthでつながる、懐かしの掲示板。</p>
+        <p>
+          現在の利用者：
+          <b>{authenticated ? (me?.displayName || me?.name || "接続中") : "見本の名無し"}</b>
+          {authenticated ? "（接続中）" : "（未接続）"}
+        </p>
       </header>
 
-      <nav className="classic-nav" aria-label="主要メニュー">
-        <a href="#threads">掲示板一覧</a><span>|</span>
-        <a href="#latest">最新50件</a><span>|</span>
-        <a href="#post">書き込み</a><span>|</span>
-        <button type="button" onClick={() => setSettingsOpen((value) => !value)}>接続設定</button>
+      <hr />
+      <nav aria-label="主要メニュー">
+        <a href="#threads">掲示板一覧</a> ｜ <a href="#latest">最新50件</a> ｜ <a href="#post">書き込み</a> ｜ {" "}
+        <button className="link-button" type="button" onClick={() => setSettingsOpen((value) => !value)}>接続設定</button>
       </nav>
+      <hr />
 
-      <div className="notice" role="status">
-        <b>お知らせ：</b> {busy ? "通信中……" : notice}
-      </div>
+      <p role="status"><b>【お知らせ】</b> {busy ? "通信中……" : notice}</p>
 
       {settingsOpen && (
-        <section className="setup-panel" aria-labelledby="setup-title">
-          <div className="setup-copy">
-            <h2 id="setup-title">■ traQ OAuth 接続設定</h2>
-            <p>traQで <b>Public client</b> を作り、下の戻り先URLを登録してください。クライアントシークレットは不要です。設定値はこの端末のブラウザだけに保存されます。</p>
-            <label>登録するリダイレクトURL</label>
-            <code>{typeof window === "undefined" ? "このページのURL" : callbackUrl()}</code>
-          </div>
-          <form onSubmit={saveSettings} className="setup-form">
-            <label htmlFor="client-id">クライアントID</label>
-            <input id="client-id" value={draftClientId} onChange={(event) => setDraftClientId(event.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" />
-            <label htmlFor="api-base">traQ API URL</label>
-            <input id="api-base" value={draftApiBase} onChange={(event) => setDraftApiBase(event.target.value)} spellCheck={false} />
-            <div className="button-row">
-              <button className="classic-button" type="submit">設定を保存</button>
-              <button className="text-button" type="button" onClick={() => setSettingsOpen(false)}>閉じる</button>
-            </div>
+        <fieldset>
+          <legend><b>traQ OAuth 接続設定</b></legend>
+          <p>traQで <b>Public client</b> を作り、下の戻り先URLを登録してください。クライアントシークレットは不要です。</p>
+          <p>戻り先URL：<code>{typeof window === "undefined" ? "このページのURL" : callbackUrl()}</code></p>
+          <form onSubmit={saveSettings}>
+            <table cellPadding={3}>
+              <tbody>
+                <tr><th><label htmlFor="client-id">クライアントID</label></th><td><input className="long-input" id="client-id" value={draftClientId} onChange={(event) => setDraftClientId(event.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" /></td></tr>
+                <tr><th><label htmlFor="api-base">traQ API URL</label></th><td><input className="long-input" id="api-base" value={draftApiBase} onChange={(event) => setDraftApiBase(event.target.value)} spellCheck={false} /></td></tr>
+              </tbody>
+            </table>
+            <p><button type="submit">設定を保存</button> <button type="button" onClick={() => setSettingsOpen(false)}>閉じる</button></p>
           </form>
-        </section>
+        </fieldset>
       )}
 
-      <div className="auth-strip">
+      <p>
         {authenticated ? (
-          <><span>接続先：<code>{apiBase}</code></span><button className="classic-button small" type="button" onClick={disconnect}>接続を解除</button></>
+          <>接続先：<code>{apiBase}</code>　<button type="button" onClick={disconnect}>接続を解除</button></>
         ) : (
-          <><span>見本を眺めることも、そのままtraQへ接続することもできます。</span><button className="classic-button primary" type="button" onClick={beginLogin}>traQに接続</button></>
+          <>見本を眺めることもできます。　<button type="button" onClick={beginLogin}>traQに接続</button></>
         )}
+      </p>
+
+      <div className="table-scroll">
+        <table className="main-table" cellPadding={7} cellSpacing={6}>
+          <tbody>
+            <tr>
+              <td className="top-cell" id="threads">
+                <table border={1} cellPadding={5} cellSpacing={0} width="100%">
+                  <caption><b>■ 掲示板一覧（{filteredChannels.length}板）</b></caption>
+                  <thead><tr><th>板名／話題</th></tr></thead>
+                  <tbody>
+                    <tr><td><label htmlFor="board-search">検索：</label><input id="board-search" value={query} onChange={(event) => setQuery(event.target.value)} size={18} placeholder="名前・話題" /></td></tr>
+                    {filteredChannels.slice(0, 80).map((channel) => (
+                      <tr key={channel.id} className={channel.id === selectedId ? "selected-row" : ""}>
+                        <td>
+                          □ <button className="link-button" type="button" onClick={() => chooseChannel(channel.id)}><b>{channelPath(channel, channels)}</b></button><br />
+                          <small>{channel.topic || "話題はまだありません"}</small>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </td>
+
+              <td className="top-cell thread-cell" id="latest">
+                <center>
+                  <b>【{selectedChannel ? channelPath(selectedChannel, channels) : "掲示板"}】</b><br />
+                  <big>{selectedChannel?.topic || "話題はまだありません"}</big><br />
+                  <small>{messages.length} レス　<a href="#post">▼最後へ</a></small>
+                </center>
+                <hr />
+                {messages.map((message, index) => {
+                  const author = users[message.userId];
+                  return (
+                    <article key={message.id}>
+                      <b>{index + 1}</b> 名前：<span className="name"><b>{author?.displayName || author?.name || "名無し"}</b></span> {" "}
+                      <time dateTime={message.createdAt}>{shortDate(message.createdAt)}</time> ID:{message.userId.slice(0, 8)}
+                      <blockquote>{message.content}</blockquote>
+                      <hr />
+                    </article>
+                  );
+                })}
+                {!messages.length && <p>まだ書き込みはありません。あなたが1番乗りです。</p>}
+                <p><a href="#threads">▲掲示板一覧へ戻る</a> ｜ <button className="link-button" type="button" onClick={() => window.scrollTo(0, 0)}>ページの先頭へ</button></p>
+              </td>
+
+              <td className="top-cell">
+                <form onSubmit={submitPost} id="post">
+                  <fieldset>
+                    <legend><b>■ 書き込み欄</b></legend>
+                    <p><label htmlFor="post-name">名前：</label><br /><input id="post-name" value={authenticated ? (me?.displayName || me?.name || "") : "見本の名無し"} readOnly /></p>
+                    <p><label htmlFor="post-body">本文：</label><br /><textarea id="post-body" rows={9} value={postBody} onChange={(event) => setPostBody(event.target.value)} placeholder={authenticated ? "メッセージを入力" : "接続すると書き込めます"} disabled={!authenticated} maxLength={10000} /></p>
+                    <small>{postBody.length} / 10000</small><br />
+                    <button type="submit" disabled={!authenticated || busy || !postBody.trim()}>書き込む</button>
+                  </fieldset>
+                </form>
+
+                <h3>利用上の注意</h3>
+                <ul>
+                  <li>traQのルールを守ってください。</li>
+                  <li>トークンはタブを閉じるまで保持します。</li>
+                  <li>本文はMarkdownのまま表示します。</li>
+                </ul>
+                <h3>OAuth権限</h3>
+                <dl><dt>read</dt><dd>板とレスの閲覧</dd><dt>write</dt><dd>レスの投稿</dd><dt>profile</dt><dd>名前の表示</dd></dl>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div className="board-layout">
-        <aside className="board-index" id="threads">
-          <div className="section-title"><b>掲示板一覧</b><span>{filteredChannels.length} 板</span></div>
-          <div className="search-box">
-            <label htmlFor="board-search">板を検索：</label>
-            <input id="board-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="名前・話題" />
-          </div>
-          <ol className="channel-list">
-            {filteredChannels.slice(0, 80).map((channel) => (
-              <li key={channel.id} className={channel.id === selectedId ? "selected" : ""}>
-                <button type="button" onClick={() => chooseChannel(channel.id)}>
-                  <span className="folder">□</span>
-                  <span><b>{channelPath(channel, channels)}</b><small>{channel.topic || "話題はまだありません"}</small></span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </aside>
-
-        <section className="thread" id="latest">
-          <div className="thread-heading">
-            <div><p>【{selectedChannel ? channelPath(selectedChannel, channels) : "掲示板"}】</p><h2>{selectedChannel?.topic || "話題はまだありません"}</h2></div>
-            <span>{messages.length} レス</span>
-          </div>
-          <div className="thread-tools"><a href="#post">▼ 最後へ</a><span>|</span><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>▲ 上へ</button></div>
-          <ol className="posts">
-            {messages.map((message, index) => {
-              const author = users[message.userId];
-              return (
-                <li key={message.id}>
-                  <div className="post-meta"><b>{index + 1}</b> 名前：<span className="name">{author?.displayName || author?.name || "名無し"}</span> <time dateTime={message.createdAt}>{shortDate(message.createdAt)}</time> <span className="id">ID:{message.userId.slice(0, 8)}</span></div>
-                  <p>{message.content}</p>
-                </li>
-              );
-            })}
-            {!messages.length && <li className="empty">まだ書き込みはありません。あなたが1番乗りです。</li>}
-          </ol>
-        </section>
-
-        <aside className="side-column">
-          <section className="post-box" id="post">
-            <div className="section-title"><b>書き込み欄</b><span>{authenticated ? "接続済" : "要 OAuth"}</span></div>
-            <form onSubmit={submitPost}>
-              <label htmlFor="post-name">名前</label>
-              <input id="post-name" value={authenticated ? (me?.displayName || me?.name || "") : "見本の名無し"} readOnly />
-              <label htmlFor="post-body">本文</label>
-              <textarea id="post-body" rows={7} value={postBody} onChange={(event) => setPostBody(event.target.value)} placeholder={authenticated ? "メッセージを入力" : "接続すると書き込めます"} disabled={!authenticated} maxLength={10000} />
-              <p className="counter">{postBody.length} / 10000</p>
-              <button className="classic-button wide" type="submit" disabled={!authenticated || busy || !postBody.trim()}>書き込む</button>
-            </form>
-          </section>
-          <section className="rules">
-            <h3>利用上の注意</h3>
-            <ul>
-              <li>traQのルールを守ってご利用ください。</li>
-              <li>アクセストークンはタブを閉じるまで端末内に保持します。</li>
-              <li>本文はtraQ Markdownのまま表示します。</li>
-            </ul>
-          </section>
-          <section className="legend">
-            <h3>OAuth権限</h3>
-            <dl><div><dt>read</dt><dd>板とレスの閲覧</dd></div><div><dt>write</dt><dd>新しいレスの投稿</dd></div><div><dt>profile</dt><dd>名前の表示</dd></div></dl>
-          </section>
-        </aside>
-      </div>
-
+      <hr />
       <footer>
-        <p><b>traQ 古式掲示板</b> — 非公式OAuthクライアント</p>
-        <p><a href="https://github.com/traPtitech/traQ" target="_blank" rel="noreferrer">traQ API</a> を利用しています　｜　最終更新 2026-07-31</p>
+        <center>
+          <small>
+            <b>traQ 古式掲示板</b> — 非公式OAuthクライアント<br />
+            <a href="https://github.com/traPtitech/traQ" target="_blank" rel="noreferrer">traQ API</a> を利用しています ｜ 最終更新 2026-07-31<br />
+            このページは 1024×768 以上でご覧になるとだいたい快適です。<br />
+            <a href="/fonts/DotGothic16-OFL.txt" target="_blank">FONT LICENSE</a>
+          </small>
+        </center>
       </footer>
     </main>
   );
